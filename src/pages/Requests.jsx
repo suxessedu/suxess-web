@@ -77,6 +77,9 @@ function MatchPanel({ request, onClose, onMatch }) {
           <div className="mb-6">
              <p className="mb-1 text-gray-800"><strong>Student:</strong> {request.studentName} ({request.studentGrade})</p>
              <p className="text-gray-500 text-sm">Subject: {request.subjects}</p>
+             <span className="inline-block mt-2 px-2.5 py-0.5 rounded bg-gray-100 text-gray-700 text-xs font-semibold capitalize">
+               Mode: {request.tutoringMode || "physical"}
+             </span>
           </div>
 
           <div className="flex gap-2.5 mb-5 border-b border-gray-200 pb-2.5">
@@ -148,7 +151,11 @@ function MatchPanel({ request, onClose, onMatch }) {
                          <div className="flex justify-between items-center">
                             <div>
                                <strong className="text-gray-900 block">{t.name}</strong>
-                               <div className="mt-1 text-gray-500 text-sm">Match Score: {t.matchScore}%</div>
+                               <div className="mt-1 text-gray-500 text-sm">
+                                 Match Score: {t.matchScore}%
+                                 {t.distanceKm != null && ` • ${t.distanceKm} km away`}
+                                 {t.averageRating > 0 && ` • ★ ${t.averageRating}`}
+                               </div>
                                <div className="text-gray-400 text-xs mt-0.5">{t.subjects}</div>
                             </div>
                             <div className={`w-5 h-5 rounded-full border border-gray-300 flex items-center justify-center ${selectedTeacher == t.id ? "bg-primary border-primary" : ""}`}>
@@ -388,8 +395,16 @@ function Requests() {
                     </span>
                   </div>
                   
-                  <div className="mb-3">
-                     <p className="mb-1 text-[15px]"><strong>Looking for:</strong> {req.subjects}</p>
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                     <p className="m-0 text-[15px]"><strong>Looking for:</strong> {req.subjects}</p>
+                     <span className="px-2.5 py-0.5 rounded-md bg-gray-100 text-gray-700 text-xs font-semibold capitalize">
+                       {req.tutoringMode === "online" ? "Online" : "Physical Home"}
+                     </span>
+                     {req.paymentStatus && (
+                       <span className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${req.paymentStatus === "Paid" ? "bg-green-50 text-green-700" : "bg-orange-50 text-orange-700"}`}>
+                         Payment: {req.paymentStatus}{req.paymentProvider ? ` (${req.paymentProvider})` : ""}
+                       </span>
+                     )}
                   </div>
 
                   <div className="flex gap-5 text-gray-500 text-sm mb-5">

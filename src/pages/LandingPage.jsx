@@ -1,6 +1,30 @@
-import React from 'react';
+import React, { useState } from 'react';
+import api from '../services/api';
 
 const LandingPage = () => {
+  const [waitlistEmail, setWaitlistEmail] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState(null); // { type: 'success' | 'error', text: '' }
+
+  const handleWaitlistSubmit = async (e) => {
+    e.preventDefault();
+    if (!waitlistEmail.trim()) return;
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      const res = await api.post('/common/waitlist', { email: waitlistEmail.trim() });
+      setFeedback({ type: 'success', text: res.data?.message || "You're on the waitlist!" });
+      setWaitlistEmail('');
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err.response?.data?.message || 'Could not join right now. Please check your email and try again.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-white font-sans text-[#2C2C2C] overflow-x-hidden">
       {/* Navbar */}
@@ -137,16 +161,32 @@ const LandingPage = () => {
              <h2 className="text-2xl md:text-3xl font-bold mb-4">Get your child matched with a tutor.</h2>
              <p className="text-gray-400 text-sm mb-8">Join the waitlist and be among the first parents to experience smart, safe home tutoring.</p>
              
-             <div className="bg-white/10 p-1.5 rounded-xl flex flex-col sm:flex-row gap-1.5 max-w-sm mx-auto mb-10">
+             <form
+               onSubmit={handleWaitlistSubmit}
+               className="bg-white/10 p-1.5 rounded-xl flex flex-col sm:flex-row gap-1.5 max-w-sm mx-auto mb-4"
+             >
                 <input 
                   type="email" 
+                  required
+                  value={waitlistEmail}
+                  onChange={(e) => setWaitlistEmail(e.target.value)}
                   placeholder="Enter your email" 
                   className="bg-transparent border-none px-5 py-3 flex-1 outline-none text-white text-sm placeholder-gray-500"
                 />
-                <button className="px-6 py-3 bg-[#FFD700] text-[#2C2C2C] rounded-lg font-bold text-sm whitespace-nowrap transition-transform hover:scale-105">
-                  Notify Me
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-6 py-3 bg-[#FFD700] text-[#2C2C2C] rounded-lg font-bold text-sm whitespace-nowrap transition-transform hover:scale-105 disabled:opacity-60 cursor-pointer"
+                >
+                  {submitting ? 'Joining...' : 'Notify Me'}
                 </button>
-             </div>
+             </form>
+             {feedback && (
+               <p className={`text-xs font-medium mb-8 ${feedback.type === 'success' ? 'text-[#FFD700]' : 'text-red-400'}`}>
+                 {feedback.text}
+               </p>
+             )}
+             {!feedback && <div className="mb-6" />}
              
              {/* App Store Badges */}
              <p className="text-gray-500 text-xs mb-4">Coming soon on</p>

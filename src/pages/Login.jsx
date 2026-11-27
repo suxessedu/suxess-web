@@ -14,6 +14,9 @@ function Login() {
         setError("Access denied. Admin privileges required.");
         return;
       }
+      if (response.data.token) {
+        localStorage.setItem("authToken", response.data.token);
+      }
       localStorage.setItem("user", JSON.stringify(response.data.user));
       window.location.href = "/admin";
     } catch (err) {

@@ -10,28 +10,28 @@ const api = axios.create({
   withCredentials: true,
 });
 
-// THIS IS THE DEFINITIVE FIX: A GLOBAL RESPONSE INTERCEPTOR
+// Attach Bearer JWT token if stored (solves cross-origin cookie blocking in Safari/Brave)
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("authToken");
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Global 401 response handler for protected admin routes
 api.interceptors.response.use(
-  // If the response is successful (2xx), just pass it through
   (response) => response,
-
-  // If the response is an error, this function will run
   (error) => {
-    // Check if the error is a 401 Unauthorized
-    if (error.response && error.response.status === 401) {
-      // This means the user's session is invalid on the backend.
-      // We must force a logout on the frontend.
-      console.error("Authentication error (401). Forcing logout.");
-
-      // Clear the invalid user data from local storage
+    if (
+      error.response &&
+      error.response.status === 401 &&
+      window.location.pathname.startsWith("/admin")
+    ) {
       localStorage.removeItem("user");
-
-      // Force a full page reload to the login screen.
-      // This is a brute-force but 100% effective way to reset the app's state.
+      localStorage.removeItem("authToken");
       window.location.href = "/login";
     }
-
-    // For all other errors, just pass them along to be handled by the component
     return Promise.reject(error);
   }
 );
