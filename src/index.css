@@ -1,20 +1,117 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #FFD700;
-  --color-primary-hover: #e6c200;
-  
-  --color-dark: #1a1a1a;
-  --color-dark-sidebar: #121212;
-  --color-dark-light: #2d2d2d;
-  
-  --color-light: #f8f9fa;
-  
-  --font-sans: Inter, sans-serif;
+  --color-primary: #FFC300;
+  --color-primary-hover: #E0A800;
+  --color-yellow-tint: #FFFBEB;
+
+  --color-green-brand: #1FAF5A;
+  --color-green-deep: #158844;
+  --color-green-tint: #EFFBF3;
+
+  --color-purple-brand: #8A4FFF;
+  --color-purple-deep: #6B31E0;
+  --color-purple-tint: #F5F2FF;
+
+  --color-blue-brand: #2D9CDB;
+  --color-blue-deep: #1B7BB3;
+  --color-blue-tint: #EFF8FF;
+
+  --color-danger-brand: #EF4444;
+  --color-danger-tint: #FEF2F2;
+
+  --color-surface-card: #F6F8FB;
+  --color-surface-soft: #EEF2F7;
+  --color-ink: #14171F;
+  --color-ink-soft: #454C5E;
+  --color-ink-muted: #7B8398;
+
+  --color-secondary: #14171F;
+  --color-dark: #14171F;
+  --color-dark-sidebar: #14171F;
+  --color-dark-light: #242938;
+  --color-light: #F6F8FB;
+
+  --font-sans: "Nunito", ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
   body {
-    @apply bg-gray-50 text-gray-800 font-sans;
+    font-family: var(--font-sans);
+    background-color: #FFFFFF;
+    color: #14171F;
+    font-weight: 600;
   }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+@keyframes suxess-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes suxess-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes suxess-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-fade-up {
+  animation: suxess-fade-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-scale-in {
+  animation: suxess-scale-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-slide-in-right {
+  animation: suxess-slide-left 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Modern Borderless Quill Editor Styling */
+.suxess-quill .ql-toolbar.ql-snow {
+  border: none !important;
+  background: #EEF2F7;
+  border-radius: 16px 16px 0 0;
+  padding: 10px 14px;
+  font-family: var(--font-sans);
+}
+
+.suxess-quill .ql-container.ql-snow {
+  border: none !important;
+  background: #F6F8FB;
+  border-radius: 0 0 16px 16px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  min-height: 180px;
+}
+
+.suxess-quill .ql-editor {
+  min-height: 180px;
+  color: #14171F;
 }

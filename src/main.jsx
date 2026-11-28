@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 import "./index.css";
 
+import { FeedbackProvider } from "./context/FeedbackContext";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Requests from "./pages/Requests";
@@ -17,7 +18,6 @@ import Dashboard from "./pages/Dashboard";
 import ActivityLogs from "./pages/ActivityLogs";
 import Analytics from "./pages/Analytics";
 import LessonLogs from "./pages/LessonLogs";
-
 import AdminManagement from "./pages/AdminManagement";
 import NewsManagement from "./pages/NewsManagement";
 import LandingPage from "./pages/LandingPage";
@@ -26,7 +26,7 @@ const isAuthenticated = () => {
   try {
     const userString = localStorage.getItem("user");
     return userString ? JSON.parse(userString) : null;
-  } catch (error) {
+  } catch {
     localStorage.removeItem("user");
     return null;
   }
@@ -57,11 +57,11 @@ const router = createBrowserRouter([
       { path: "requests", element: <Requests /> },
       { path: "teachers", element: <Teachers /> },
       { path: "parents", element: <Parents /> },
-      { path: "logs", element: <ActivityLogs /> },
-      { path: "lesson-logs", element: <LessonLogs /> },
       { path: "analytics", element: <Analytics /> },
-      { path: "admin-management", element: <AdminManagement /> },
+      { path: "lesson-logs", element: <LessonLogs /> },
       { path: "news", element: <NewsManagement /> },
+      { path: "logs", element: <ActivityLogs /> },
+      { path: "admin-management", element: <AdminManagement /> },
     ],
   },
   { path: "/login", element: <Login /> },
@@ -70,6 +70,8 @@ const router = createBrowserRouter([
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <RouterProvider router={router} />
+    <FeedbackProvider>
+      <RouterProvider router={router} />
+    </FeedbackProvider>
   </React.StrictMode>
 );

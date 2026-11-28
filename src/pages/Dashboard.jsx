@@ -1,11 +1,6 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../services/api";
-import {
-  FaUserGraduate,
-  FaChalkboardTeacher,
-  FaHourglassHalf,
-  FaLink,
-} from "react-icons/fa";
 import { Bar } from "react-chartjs-2";
 import {
   Chart as ChartJS,
@@ -16,47 +11,53 @@ import {
   Tooltip,
   Legend,
 } from "chart.js";
+import {
+  Avatar,
+  SparklineKpiCard,
+  StatusPill,
+  SubjectThumb,
+  SwirlBanner,
+} from "../components/ui/AdminPrimitives";
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend
-);
-
-function StatCard({ value, label, icon, color, bg }) {
-  return (
-    <div className="bg-white p-6 rounded-xl shadow-sm flex items-center gap-4 border border-gray-100 hover:shadow-md transition-shadow">
-      <div
-        className={`w-12 h-12 rounded-lg flex items-center justify-center text-xl shrink-0 ${bg} ${color}`}
-      >
-        {icon}
-      </div>
-      <div>
-        <span className="block text-2xl font-bold text-gray-900">{value}</span>
-        <span className="text-sm text-gray-500 font-medium">{label}</span>
-      </div>
-    </div>
-  );
-}
+ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
 const chartOptions = {
   responsive: true,
   maintainAspectRatio: false,
-  plugins: { legend: { display: false } },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      backgroundColor: "#14171F",
+      titleFont: { family: "Nunito", weight: "800", size: 13 },
+      bodyFont: { family: "Nunito", weight: "700", size: 12 },
+      padding: 10,
+      cornerRadius: 12,
+    },
+  },
   scales: {
     y: {
       beginAtZero: true,
-      grid: { drawBorder: false, color: "#f3f4f6" },
-      ticks: { stepSize: 5 },
+      border: { display: false },
+      grid: { color: "#EEF2F7" },
+      ticks: {
+        stepSize: 2,
+        color: "#7B8398",
+        font: { family: "Nunito", weight: "700", size: 12 },
+      },
     },
-    x: { grid: { display: false } },
+    x: {
+      border: { display: false },
+      grid: { display: false },
+      ticks: {
+        color: "#454C5E",
+        font: { family: "Nunito", weight: "800", size: 12 },
+      },
+    },
   },
 };
 
 function Dashboard() {
+  const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [logs, setLogs] = useState([]);
   const [recentRequests, setRecentRequests] = useState([]);
@@ -77,22 +78,28 @@ function Dashboard() {
         ]);
 
         setStats(statsRes.data);
-        setLogs(logsRes.data);
-        setRecentRequests(requestsRes.data);
+        setLogs(logsRes.data || []);
+        setRecentRequests(requestsRes.data || []);
+
+        const series = chartRes.data?.data || [];
         setChartData({
-          labels: chartRes.data.labels,
+          labels: chartRes.data?.labels || [],
           datasets: [
             {
-              label: "Requests",
-              data: chartRes.data.data,
-              backgroundColor: "#FFD700",
-              borderRadius: 4,
+              label: "Tutor Requests",
+              data: series,
+              backgroundColor: series.map((_, idx) =>
+                idx === series.length - 1 ? "#FFC300" : "#1FAF5A"
+              ),
+              borderRadius: 12,
+              borderSkipped: false,
+              maxBarThickness: 42,
             },
           ],
         });
       } catch (err) {
         console.error("Failed to load dashboard data", err);
-        setError("Could not load dashboard data.");
+        setError("Could not load dashboard metrics right now.");
       } finally {
         setLoading(false);
       }
@@ -102,137 +109,205 @@ function Dashboard() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+      <div className="space-y-6 animate-pulse">
+        <div className="h-36 bg-[#F6F8FB] rounded-3xl" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((k) => (
+            <div key={k} className="h-40 bg-[#F6F8FB] rounded-3xl" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="h-80 bg-[#F6F8FB] rounded-3xl lg:col-span-2" />
+          <div className="h-80 bg-[#F6F8FB] rounded-3xl" />
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="p-4 bg-red-50 text-red-700 rounded-lg">{error}</div>
+      <div className="p-6 bg-[#FEF2F2] text-[#B91C1C] rounded-3xl font-extrabold text-sm">
+        {error}
+      </div>
     );
   }
 
   if (!stats) return null;
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Dashboard Overview</h1>
-        <div className="text-sm text-gray-500">
-           Welcome back, Admin
-        </div>
-      </div>
-      
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard
+    <div className="space-y-6 animate-fade-up">
+      {/* Signature Suxess Swirl Hero Banner */}
+      <SwirlBanner
+        solid
+        tone="purple"
+        eyebrow="SUXESS OPERATIONS"
+        title="Verified Tutor Marketplace Control"
+        subtitle={
+          stats.pending > 0
+            ? `You have ${stats.pending} parent request${stats.pending > 1 ? "s" : ""} waiting for specialist matching right now.`
+            : "All parent requests are up to date. Review new tutor verifications or publish a platform update."
+        }
+        actionLabel={stats.pending > 0 ? "Match Requests" : "Open Requests"}
+        onAction={() => navigate("/admin/requests")}
+      />
+
+      {/* Mobile-Matched Bento Sparkline KPI Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <SparklineKpiCard
+          label="Registered Parents"
           value={stats.parents}
-          label="Total Parents"
-          icon={<FaUserGraduate />}
-          color="text-blue-600"
-          bg="bg-blue-50"
+          badge="Families"
+          tone="blue"
+          icon="parent"
+          points={[1, 2, 2.2, 3, 3.4, Math.max(2, stats.parents + 1)]}
+          onClick={() => navigate("/admin/parents")}
         />
-        <StatCard
+        <SparklineKpiCard
+          label="Registered Tutors"
           value={stats.teachers}
-          label="Total Teachers"
-          icon={<FaChalkboardTeacher />}
-          color="text-green-600"
-          bg="bg-green-50"
+          badge="Educators"
+          tone="green"
+          icon="tutor"
+          points={[1, 1.8, 2.5, 2.9, 3.5, Math.max(2, stats.teachers + 1)]}
+          onClick={() => navigate("/admin/teachers")}
         />
-        <StatCard
-          value={stats.pending}
+        <SparklineKpiCard
           label="Pending Requests"
-          icon={<FaHourglassHalf />}
-          color="text-yellow-600"
-          bg="bg-yellow-50"
+          value={stats.pending}
+          badge={stats.pending > 0 ? "Needs Match" : "Clear"}
+          tone="yellow"
+          icon="requests"
+          points={[1, 2, 1.5, 2.4, 2, Math.max(1.2, stats.pending + 1)]}
+          onClick={() => navigate("/admin/requests")}
         />
-        <StatCard
+        <SparklineKpiCard
+          label="Active Matches"
           value={stats.matched}
-          label="Matched Engagements"
-          icon={<FaLink />}
-          color="text-cyan-600"
-          bg="bg-cyan-50"
+          badge="Live Lessons"
+          tone="purple"
+          icon="shield"
+          points={[1, 1.6, 2.2, 2.8, 3.1, Math.max(1.8, stats.matched + 1)]}
+          onClick={() => navigate("/admin/requests")}
         />
       </div>
 
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Chart Section */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 lg:col-span-2 min-h-[400px]">
-          <h3 className="text-lg font-bold text-gray-900 mb-4">Monthly Requests</h3>
-          <div className="h-[320px]">
+      {/* Monthly Chart + Recent Requests with 1:1 Subject Covers */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="bg-[#F6F8FB] p-6 rounded-3xl lg:col-span-2 flex flex-col">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="text-lg font-black text-[#14171F]">Monthly Requests</h3>
+              <p className="text-xs font-bold text-[#7B8398]">
+                6-month booking volume trend
+              </p>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-white text-xs font-extrabold text-[#14171F]">
+              Last 6 Months
+            </span>
+          </div>
+          <div className="h-[300px] flex-1">
             <Bar options={chartOptions} data={chartData} />
           </div>
         </div>
 
-        {/* Recent Requests List */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col h-full">
-          <h3 className="text-lg font-bold text-gray-900 mb-4">Recent Requests</h3>
-          <div className="space-y-4 overflow-y-auto pr-1 flex-1">
+        <div className="bg-[#F6F8FB] p-6 rounded-3xl flex flex-col">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-black text-[#14171F]">Recent Bookings</h3>
+            <button
+              onClick={() => navigate("/admin/requests")}
+              className="text-xs font-extrabold text-[#1FAF5A] hover:underline"
+            >
+              See All
+            </button>
+          </div>
+
+          <div className="space-y-3 flex-1 overflow-y-auto">
             {recentRequests.length > 0 ? (
               recentRequests.map((req) => (
                 <div
                   key={req.id}
-                  className="flex items-center justify-between p-3 rounded-lg hover:bg-gray-50 border border-gray-100 transition-colors"
+                  onClick={() => navigate("/admin/requests")}
+                  className="flex items-center gap-3 p-3 rounded-2xl bg-white hover:scale-[1.01] transition-transform cursor-pointer"
                 >
-                  <div>
-                    <p className="font-semibold text-gray-800 text-sm">{req.parentName}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">{req.subjects}</p>
+                  <SubjectThumb subjects={req.subjects} size={48} />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-extrabold text-[#14171F] text-sm truncate">
+                      {req.subjects}
+                    </p>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <Avatar
+                        name={req.parentName}
+                        src={req.parentAvatarUrl}
+                        size={18}
+                      />
+                      <p className="text-xs font-semibold text-[#7B8398] truncate">
+                        {req.parentName}
+                      </p>
+                    </div>
                   </div>
-                  <span
-                    className={`px-2.5 py-1 rounded-full text-xs font-medium ${
-                      req.status === "Pending"
-                        ? "bg-yellow-100 text-yellow-800"
-                        : "bg-green-100 text-green-800"
-                    }`}
-                  >
-                    {req.status}
-                  </span>
+                  <StatusPill status={req.status} />
                 </div>
               ))
             ) : (
-              <p className="text-gray-500 text-sm text-center py-4">No recent requests.</p>
+              <div className="flex-1 flex items-center justify-center text-center py-10">
+                <p className="text-sm font-bold text-[#7B8398]">
+                  No tutor requests submitted yet.
+                </p>
+              </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Activity Log Table */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="p-6 border-b border-gray-100">
-          <h2 className="text-lg font-bold text-gray-900">Recent Activity</h2>
+      {/* Recent Activity Feed */}
+      <div className="bg-[#F6F8FB] rounded-3xl p-6">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="text-lg font-black text-[#14171F]">Recent Activity</h2>
+            <p className="text-xs font-bold text-[#7B8398]">
+              Latest verifications, matches & admin events
+            </p>
+          </div>
+          <button
+            onClick={() => navigate("/admin/logs")}
+            className="px-4 py-1.5 rounded-full bg-white text-xs font-extrabold text-[#14171F] hover:bg-[#FFFBEB] transition-colors"
+          >
+            Full Audit Log
+          </button>
         </div>
+
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="bg-gray-50 text-gray-500 text-xs uppercase font-semibold">
-              <tr>
-                <th className="px-6 py-4">Timestamp</th>
-                <th className="px-6 py-4">User</th>
-                <th className="px-6 py-4">Details</th>
+          <table className="w-full text-left border-separate border-spacing-y-2">
+            <thead>
+              <tr className="text-[11px] font-extrabold uppercase tracking-wider text-[#7B8398]">
+                <th className="px-4 py-2">Timestamp</th>
+                <th className="px-4 py-2">Actor</th>
+                <th className="px-4 py-2">Details</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody>
               {logs.map((log) => (
-                <tr key={log.id} className="hover:bg-gray-50 transition-colors">
-                  <td className="px-6 py-4 text-sm text-gray-600 whitespace-nowrap">
+                <tr key={log.id} className="bg-white rounded-2xl">
+                  <td className="px-4 py-3.5 text-xs font-bold text-[#7B8398] whitespace-nowrap rounded-l-2xl">
                     {log.timestamp}
                   </td>
-                  <td className="px-6 py-4 text-sm font-medium text-gray-900">
+                  <td className="px-4 py-3.5 text-sm font-extrabold text-[#14171F] whitespace-nowrap">
                     {log.userName}
                   </td>
-                  <td className="px-6 py-4 text-sm text-gray-600">
+                  <td className="px-4 py-3.5 text-sm font-semibold text-[#454C5E] rounded-r-2xl">
                     {log.details}
                   </td>
                 </tr>
               ))}
               {logs.length === 0 && (
-                 <tr>
-                   <td colSpan="3" className="px-6 py-8 text-center text-gray-500">
-                     No recent activity found.
-                   </td>
-                 </tr>
+                <tr>
+                  <td
+                    colSpan="3"
+                    className="px-4 py-8 text-center text-sm font-bold text-[#7B8398] bg-white rounded-2xl"
+                  >
+                    No recent activity recorded yet.
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>

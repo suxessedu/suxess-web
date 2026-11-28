@@ -1,12 +1,19 @@
 import React, { useState, useEffect } from "react";
 import api from "../services/api";
-import { FaTrash, FaUserPlus, FaUserShield } from "react-icons/fa";
+import SuxessIcon from "../components/ui/SuxessIcon";
+import { Avatar, SwirlBanner, SwirlCorner } from "../components/ui/AdminPrimitives";
+import { useFeedback } from "../context/FeedbackContext";
 
 function AdminManagement() {
+  const { confirmModal, showToast } = useFeedback();
   const [admins, setAdmins] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
-  const [formData, setFormData] = useState({ fullName: "", email: "", password: "" });
+  const [formData, setFormData] = useState({
+    fullName: "",
+    email: "",
+    password: "",
+  });
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -17,24 +24,42 @@ function AdminManagement() {
     setLoading(true);
     try {
       const res = await api.get("/admin/list-admins");
-      setAdmins(res.data);
-    } catch (error) {
-      console.error("Failed to fetch admins:", error);
-      alert("Failed to load admins.");
+      setAdmins(res.data || []);
+    } catch {
+      showToast({
+        title: "Could Not Load Admins",
+        message: "Please refresh the page to try again.",
+        type: "error",
+      });
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDelete = async (id, name) => {
-    if (!window.confirm(`Are you sure you want to remove admin access for ${name}?`)) return;
-    
+  const handleDelete = async (admin) => {
+    const ok = await confirmModal({
+      title: `Remove ${admin.name}?`,
+      message: `Revoke administrator privileges for ${admin.name} (${admin.email})? This action takes effect immediately.`,
+      confirmLabel: "Remove Admin",
+      cancelLabel: "Cancel",
+      tone: "danger",
+    });
+    if (!ok) return;
+
     try {
-      await api.delete(`/admin/delete-admin/${id}`);
+      await api.delete(`/admin/delete-admin/${admin.id}`);
       fetchAdmins();
-      alert("Admin removed successfully.");
+      showToast({
+        title: "Admin Removed",
+        message: `${admin.name} no longer has admin access.`,
+        type: "info",
+      });
     } catch (error) {
-      alert(error.response?.data?.message || "Failed to remove admin.");
+      showToast({
+        title: "Could Not Remove Admin",
+        message: error.response?.data?.message || "Please try again.",
+        type: "error",
+      });
     }
   };
 
@@ -46,136 +71,193 @@ function AdminManagement() {
       setShowModal(false);
       setFormData({ fullName: "", email: "", password: "" });
       fetchAdmins();
-      alert("New admin created successfully!");
+      showToast({
+        title: "Admin Invited!",
+        message: `${formData.fullName} can now sign in to the Admin Studio.`,
+        type: "success",
+      });
     } catch (error) {
-      alert(error.response?.data?.message || "Failed to create admin.");
+      showToast({
+        title: "Creation Failed",
+        message: error.response?.data?.message || "Could not create admin.",
+        type: "error",
+      });
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <FaUserShield className="text-primary" />
-          Admin Management
-        </h1>
-        <button 
-          onClick={() => setShowModal(true)}
-          className="bg-primary text-secondary px-4 py-2 rounded-lg font-bold flex items-center gap-2 hover:brightness-110 transition-all"
-        >
-          <FaUserPlus />
-          Add New Admin
-        </button>
-      </div>
+    <div className="space-y-6 animate-fade-up">
+      <SwirlBanner
+        tone="purple"
+        eyebrow="WORKSPACE SECURITY"
+        title="Administrator Team"
+        subtitle="Manage team members authorized to approve NINs, match tutors, and publish broadcasts."
+        rightSlot={
+          <button
+            onClick={() => setShowModal(true)}
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#14171F] text-white text-xs font-black hover:opacity-90 shrink-0"
+          >
+            <SuxessIcon name="plus" size={15} color="#FFFFFF" accentColor="#FFC300" />
+            Add New Admin
+          </button>
+        }
+      />
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-            <thead>
-                <tr className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-bold tracking-wider">
-                <th className="p-4">Name</th>
-                <th className="p-4">Email</th>
-                <th className="p-4 text-right">Actions</th>
+      <div className="bg-[#F6F8FB] rounded-3xl p-4 sm:p-6">
+        {loading ? (
+          <div className="space-y-3 animate-pulse">
+            {[1, 2].map((k) => (
+              <div key={k} className="h-16 bg-white rounded-2xl" />
+            ))}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-separate border-spacing-y-2.5">
+              <thead>
+                <tr className="text-[11px] font-extrabold uppercase tracking-wider text-[#7B8398]">
+                  <th className="px-4 py-2">Operator</th>
+                  <th className="px-4 py-2">Email</th>
+                  <th className="px-4 py-2 text-right">Action</th>
                 </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-                {loading ? (
-                <tr>
-                    <td colSpan="3" className="p-8 text-center text-gray-500">Loading admins...</td>
-                </tr>
-                ) : admins.length === 0 ? (
-                <tr>
-                    <td colSpan="3" className="p-8 text-center text-gray-500">No admins found.</td>
-                </tr>
-                ) : (
-                admins.map((admin) => (
-                    <tr key={admin.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="p-4 font-medium text-gray-900 flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
-                            {admin.name.charAt(0)}
-                        </div>
-                        {admin.name} {admin.isCurrent && <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full ml-2">You</span>}
-                    </td>
-                    <td className="p-4 text-gray-600">{admin.email}</td>
-                    <td className="p-4 text-right">
-                        {!admin.isCurrent && (
-                            <button 
-                            onClick={() => handleDelete(admin.id, admin.name)}
-                            className="text-red-500 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 transition-colors"
-                            title="Remove Admin"
-                            >
-                            <FaTrash />
-                            </button>
+              </thead>
+              <tbody>
+                {admins.map((admin) => (
+                  <tr key={admin.id} className="bg-white rounded-2xl">
+                    <td className="px-4 py-3.5 rounded-l-2xl">
+                      <div className="flex items-center gap-3">
+                        <Avatar name={admin.name} size={38} verified />
+                        <span className="font-extrabold text-sm text-[#14171F]">
+                          {admin.name}
+                        </span>
+                        {admin.isCurrent && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#EFFBF3] text-[#15803D] text-[11px] font-black">
+                            You
+                          </span>
                         )}
+                      </div>
                     </td>
-                    </tr>
-                ))
-                )}
-            </tbody>
+                    <td className="px-4 py-3.5 text-sm font-bold text-[#454C5E]">
+                      {admin.email}
+                    </td>
+                    <td className="px-4 py-3.5 text-right rounded-r-2xl">
+                      {!admin.isCurrent && (
+                        <button
+                          onClick={() => handleDelete(admin)}
+                          title="Remove Admin"
+                          className="w-9 h-9 rounded-full bg-[#FEF2F2] hover:bg-[#FEE2E2] inline-flex items-center justify-center transition-colors"
+                        >
+                          <SuxessIcon
+                            name="trash"
+                            size={16}
+                            color="#DC2626"
+                            accentColor="#FCA5A5"
+                          />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
             </table>
-        </div>
+          </div>
+        )}
       </div>
 
+      {/* Add Admin Custom Rounded-3xl Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-slide-up">
-            <div className="p-6 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
-              <h3 className="font-bold text-lg text-gray-800">Add New Admin</h3>
-              <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600 font-bold text-xl">&times;</button>
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-[#14171F]/40 backdrop-blur-[2px]"
+            onClick={() => setShowModal(false)}
+          />
+
+          <div className="relative z-10 w-full max-w-md bg-white rounded-3xl p-6 sm:p-7 shadow-[0_24px_60px_rgba(20,23,31,0.18)] overflow-hidden animate-scale-in">
+            <SwirlCorner color="#8A4FFF" opacity={0.14} size={120} />
+
+            <div className="relative z-10 flex items-center justify-between mb-5">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-[#F5F2FF] flex items-center justify-center">
+                  <SuxessIcon name="shield" size={22} color="#14171F" accentColor="#8A4FFF" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black text-[#14171F]">Add New Admin</h3>
+                  <p className="text-xs font-bold text-[#7B8398]">
+                    Grant full Suxess Admin Studio access
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowModal(false)}
+                className="w-8 h-8 rounded-full bg-[#F6F8FB] flex items-center justify-center"
+              >
+                <SuxessIcon name="close" size={14} color="#14171F" />
+              </button>
             </div>
-            
-            <form onSubmit={handleCreate} className="p-6 space-y-4">
+
+            <form onSubmit={handleCreate} className="relative z-10 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                <input 
-                  type="text" 
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-[#454C5E] mb-1.5 ml-1">
+                  Full Name
+                </label>
+                <input
+                  type="text"
                   required
-                  className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                   value={formData.fullName}
-                  onChange={e => setFormData({...formData, fullName: e.target.value})}
-                  placeholder="e.g. John Doe"
+                  onChange={(e) =>
+                    setFormData({ ...formData, fullName: e.target.value })
+                  }
+                  placeholder="e.g. Chidinma Okafor"
+                  className="w-full h-12 px-4 rounded-2xl bg-[#F6F8FB] focus:bg-[#FFFBEB] text-sm font-bold text-[#14171F] outline-none"
                 />
               </div>
-              
+
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
-                <input 
-                  type="email" 
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-[#454C5E] mb-1.5 ml-1">
+                  Email Address
+                </label>
+                <input
+                  type="email"
                   required
-                  className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                   value={formData.email}
-                  onChange={e => setFormData({...formData, email: e.target.value})}
-                  placeholder="admin@suxess.com"
+                  onChange={(e) =>
+                    setFormData({ ...formData, email: e.target.value })
+                  }
+                  placeholder="operator@suxessedu.com"
+                  className="w-full h-12 px-4 rounded-2xl bg-[#F6F8FB] focus:bg-[#FFFBEB] text-sm font-bold text-[#14171F] outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                <input 
-                  type="password" 
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-[#454C5E] mb-1.5 ml-1">
+                  Temporary Password
+                </label>
+                <input
+                  type="password"
                   required
-                  className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
-                  value={formData.password}
-                  onChange={e => setFormData({...formData, password: e.target.value})}
-                  placeholder="••••••••"
                   minLength={6}
+                  value={formData.password}
+                  onChange={(e) =>
+                    setFormData({ ...formData, password: e.target.value })
+                  }
+                  placeholder="Minimum 6 characters"
+                  className="w-full h-12 px-4 rounded-2xl bg-[#F6F8FB] focus:bg-[#FFFBEB] text-sm font-bold text-[#14171F] outline-none"
                 />
               </div>
 
-              <div className="pt-4 flex gap-3">
-                <button 
-                  type="button" 
+              <div className="pt-2 flex gap-2.5">
+                <button
+                  type="button"
                   onClick={() => setShowModal(false)}
-                  className="flex-1 py-2.5 border border-gray-300 text-gray-700 font-bold rounded-lg hover:bg-gray-50 transition-colors"
+                  className="flex-1 h-11 rounded-full bg-[#F6F8FB] text-[#454C5E] text-xs font-extrabold"
                 >
                   Cancel
                 </button>
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={submitting}
-                  className="flex-1 py-2.5 bg-primary text-secondary font-bold rounded-lg hover:brightness-110 transition-colors shadow-sm disabled:opacity-70"
+                  className="flex-1 h-11 rounded-full bg-[#FFC300] hover:bg-[#E0A800] text-[#14171F] text-xs font-black disabled:opacity-60"
                 >
                   {submitting ? "Creating..." : "Create Admin"}
                 </button>

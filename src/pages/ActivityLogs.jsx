@@ -20,7 +20,7 @@ function ActivityLogs() {
       if (filters.end_date) params.append("end_date", filters.end_date);
 
       const response = await api.get(`/admin/logs?${params.toString()}`);
-      setLogData(response.data);
+      setLogData(response.data || { logs: [], total: 0, pages: 0, current_page: 1 });
     } catch (error) {
       console.error("Failed to fetch logs", error);
     } finally {
@@ -34,106 +34,129 @@ function ActivityLogs() {
 
   const handleFilterChange = (e) => {
     setFilters({ ...filters, [e.target.name]: e.target.value });
+    setCurrentPage(1);
   };
 
-  const applyFilters = () => {
+  const clearDates = () => {
+    setFilters({ start_date: "", end_date: "" });
     setCurrentPage(1);
-    fetchLogs();
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-         <h1 className="text-2xl font-bold text-gray-900">Activity Logs</h1>
-         
-         {/* Filter Card */}
-         <div className="bg-white p-2 rounded-lg shadow-sm border border-gray-200 flex items-center gap-2 text-sm">
-            <span className="text-gray-500 font-medium px-2">Filter:</span>
-             <input
-                type="date"
-                name="start_date"
-                value={filters.start_date}
-                onChange={handleFilterChange}
-                className="border border-gray-300 rounded px-2 py-1.5 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-            />
-            <span className="text-gray-400">-</span>
-            <input
-                type="date"
-                name="end_date"
-                value={filters.end_date}
-                onChange={handleFilterChange}
-                 className="border border-gray-300 rounded px-2 py-1.5 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-            />
-            <button 
-               onClick={applyFilters} 
-               className="bg-primary hover:bg-yellow-400 text-gray-900 font-semibold px-4 py-1.5 rounded transition-colors"
+    <div className="space-y-5 animate-fade-up">
+      {/* Date Filter Pill Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F6F8FB] rounded-3xl p-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-[#7B8398] px-2">
+            Date Range
+          </span>
+          <input
+            type="date"
+            name="start_date"
+            value={filters.start_date}
+            onChange={handleFilterChange}
+            className="bg-white rounded-full px-4 py-2 text-xs font-bold text-[#14171F] outline-none"
+          />
+          <span className="text-xs font-bold text-[#7B8398]">to</span>
+          <input
+            type="date"
+            name="end_date"
+            value={filters.end_date}
+            onChange={handleFilterChange}
+            className="bg-white rounded-full px-4 py-2 text-xs font-bold text-[#14171F] outline-none"
+          />
+          {(filters.start_date || filters.end_date) && (
+            <button
+              onClick={clearDates}
+              className="px-3.5 py-2 rounded-full bg-[#FFFBEB] text-xs font-extrabold text-[#92400E]"
             >
-               Apply
+              Clear
             </button>
-         </div>
+          )}
+        </div>
+
+        <span className="px-3.5 py-1.5 rounded-full bg-white text-xs font-extrabold text-[#14171F]">
+          {logData.total || 0} Events
+        </span>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+      {/* Audit Table */}
+      <div className="bg-[#F6F8FB] rounded-3xl p-4 sm:p-6">
         {loading ? (
-          <div className="flex items-center justify-center h-40">
-             <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+          <div className="space-y-3 animate-pulse">
+            {[1, 2, 3, 4, 5].map((k) => (
+              <div key={k} className="h-14 bg-white rounded-2xl" />
+            ))}
           </div>
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead className="bg-gray-50 text-gray-500 text-xs uppercase font-semibold border-b border-gray-100">
-                  <tr>
-                    <th className="px-6 py-4">Timestamp</th>
-                    <th className="px-6 py-4">User</th>
-                    <th className="px-6 py-4">Action</th>
-                    <th className="px-6 py-4 w-1/3">Details</th>
+              <table className="w-full text-left border-separate border-spacing-y-2">
+                <thead>
+                  <tr className="text-[11px] font-extrabold uppercase tracking-wider text-[#7B8398]">
+                    <th className="px-4 py-2">Timestamp</th>
+                    <th className="px-4 py-2">Actor</th>
+                    <th className="px-4 py-2">Event</th>
+                    <th className="px-4 py-2 w-2/5">Details</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {logData.logs.map((log) => (
-                    <tr key={log.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6 py-4 text-sm text-gray-600 whitespace-nowrap">{log.timestamp}</td>
-                      <td className="px-6 py-4">
-                         <span className="font-medium text-gray-900">{log.userName}</span>
+                <tbody>
+                  {(logData.logs || []).map((log) => (
+                    <tr key={log.id} className="bg-white rounded-2xl">
+                      <td className="px-4 py-3.5 text-xs font-bold text-[#7B8398] whitespace-nowrap rounded-l-2xl">
+                        {log.timestamp}
                       </td>
-                      <td className="px-6 py-4">
-                         <span className="inline-block bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded">
-                            {log.action}
-                         </span>
+                      <td className="px-4 py-3.5 text-sm font-extrabold text-[#14171F] whitespace-nowrap">
+                        {log.userName}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-600">{log.details}</td>
+                      <td className="px-4 py-3.5">
+                        <span className="inline-block px-3 py-1 rounded-full bg-[#F6F8FB] text-[11px] font-extrabold text-[#14171F]">
+                          {log.action}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-sm font-semibold text-[#454C5E] rounded-r-2xl">
+                        {log.details}
+                      </td>
                     </tr>
                   ))}
-                   {logData.logs.length === 0 && (
-                     <tr>
-                        <td colSpan="4" className="px-6 py-8 text-center text-gray-500">No activity logs found.</td>
-                     </tr>
+
+                  {(!logData.logs || logData.logs.length === 0) && (
+                    <tr>
+                      <td
+                        colSpan="4"
+                        className="px-4 py-10 text-center text-sm font-bold text-[#7B8398] bg-white rounded-2xl"
+                      >
+                        No activity logs found for this period.
+                      </td>
+                    </tr>
                   )}
                 </tbody>
               </table>
             </div>
 
-            {/* Pagination */}
-            <div className="flex justify-between items-center p-4 border-t border-gray-100 bg-gray-50">
-               <button
+            {logData.pages > 1 && (
+              <div className="flex items-center justify-between pt-4 mt-2">
+                <button
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="px-5 py-2 rounded-full bg-white text-xs font-extrabold text-[#14171F] disabled:opacity-40"
                 >
                   Previous
                 </button>
-                <span className="text-sm text-gray-600">
-                  Page <span className="font-semibold">{logData.current_page}</span> of {logData.pages}
+                <span className="text-xs font-extrabold text-[#7B8398]">
+                  Page {logData.current_page} of {logData.pages}
                 </span>
                 <button
-                  onClick={() => setCurrentPage((p) => Math.min(logData.pages, p + 1))}
-                  disabled={currentPage === logData.pages}
-                  className="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  onClick={() =>
+                    setCurrentPage((p) => Math.min(logData.pages, p + 1))
+                  }
+                  disabled={currentPage >= logData.pages}
+                  className="px-5 py-2 rounded-full bg-white text-xs font-extrabold text-[#14171F] disabled:opacity-40"
                 >
                   Next
                 </button>
-            </div>
+              </div>
+            )}
           </>
         )}
       </div>

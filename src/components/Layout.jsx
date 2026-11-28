@@ -1,172 +1,221 @@
 import React, { useState, useEffect } from "react";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
-import {
-  FaTachometerAlt,
-  FaFileAlt,
-  FaUserTie,
-  FaHistory,
-  FaChalkboard,
-  FaUserFriends,
-  FaCheckCircle,
-  FaTimesCircle,
-  FaUserShield,
-  FaBullhorn,
-} from "react-icons/fa";
+import SuxessIcon from "./ui/SuxessIcon";
+import { Avatar } from "./ui/AdminPrimitives";
+import { useFeedback } from "../context/FeedbackContext";
+
+const NAV_ITEMS = [
+  { to: "/admin", end: true, label: "Overview", icon: "dashboard" },
+  { to: "/admin/requests", label: "Tutor Requests", icon: "requests" },
+  { to: "/admin/teachers", label: "Tutors", icon: "tutor" },
+  { to: "/admin/parents", label: "Parents", icon: "parent" },
+  { to: "/admin/analytics", label: "Analytics", icon: "analytics" },
+  { to: "/admin/lesson-logs", label: "Lesson Logs", icon: "lesson" },
+  { to: "/admin/news", label: "Posts & News", icon: "article" },
+  { to: "/admin/logs", label: "Activity Logs", icon: "logs" },
+  { to: "/admin/admin-management", label: "Admins", icon: "shield" },
+];
+
+const PAGE_TITLES = {
+  "/admin": { title: "Overview", sub: "Live marketplace pulse & activity" },
+  "/admin/requests": { title: "Tutor Requests", sub: "Match verified families with specialists" },
+  "/admin/teachers": { title: "Tutors Directory", sub: "Verify NINs, review profiles & manage educators" },
+  "/admin/parents": { title: "Parents & Families", sub: "Manage family accounts & Suxess Assured status" },
+  "/admin/analytics": { title: "Platform Analytics", sub: "Subject demand & top educator performance" },
+  "/admin/lesson-logs": { title: "Lesson Logs", sub: "Verified study hours & session notes" },
+  "/admin/news": { title: "Posts & Broadcasts", sub: "Publish mobile articles & push announcements" },
+  "/admin/logs": { title: "Activity Audit Trail", sub: "System-wide security & admin actions" },
+  "/admin/admin-management": { title: "Admin Team", sub: "Manage privileged workspace operators" },
+};
 
 function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const user = JSON.parse(localStorage.getItem("user"));
-  const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 992);
+  const { confirmModal } = useFeedback();
+
+  let user = null;
+  try {
+    user = JSON.parse(localStorage.getItem("user") || "null");
+  } catch {
+    user = null;
+  }
+
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth <= 992) {
-        setSidebarOpen(false);
-      } else {
-        setSidebarOpen(true);
-      }
-    };
-    window.addEventListener("resize", handleResize);
-    handleResize();
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
+    setSidebarOpen(false);
+  }, [location.pathname]);
 
-  const getPageTitle = () => {
-    switch (location.pathname) {
-      case "/admin":
-        return "Dashboard Overview";
-      case "/admin/requests":
-        return "Tutor Requests";
-      case "/admin/teachers":
-        return "All Teachers";
-      case "/admin/parents":
-        return "All Parents";
-      case "/admin/lesson-logs":
-        return "Lesson Logs";
-      case "/admin/logs":
-        return "Full Activity Logs";
-      case "/admin/news":
-        return "News & Updates";
-      default:
-        return "Admin Panel";
-    }
+  const meta = PAGE_TITLES[location.pathname] || {
+    title: "Admin Workspace",
+    sub: "Suxess Operations",
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const ok = await confirmModal({
+      title: "Sign Out of Admin?",
+      message: "You can sign back in anytime with your admin credentials.",
+      confirmLabel: "Sign Out",
+      cancelLabel: "Stay Signed In",
+      tone: "yellow",
+    });
+    if (!ok) return;
     localStorage.removeItem("user");
+    localStorage.removeItem("authToken");
     navigate("/login");
   };
 
   return (
-    <div className="flex min-h-screen bg-gray-50 font-sans">
-      {/* Sidebar Overlay for Mobile */}
-      {sidebarOpen && window.innerWidth <= 992 && (
-        <div 
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+    <div className="min-h-screen bg-white text-[#14171F] flex relative overflow-x-clip">
+      {/* Subtle Top Ambient Wash matching mobile AmbientGlowBackdrop */}
+      <div
+        className="pointer-events-none fixed top-0 left-0 right-0 h-64 z-0"
+        style={{
+          background:
+            "radial-gradient(65% 90% at 22% 0%, rgba(255,195,0,0.10) 0%, rgba(31,175,90,0.05) 48%, rgba(255,255,255,0) 100%)",
+        }}
+      />
+
+      {/* Mobile Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-[#14171F]/35 backdrop-blur-[2px] z-40 lg:hidden"
           onClick={() => setSidebarOpen(false)}
-        ></div>
+        />
       )}
 
-      {/* Sidebar */}
-      <div 
-        className={`fixed top-0 left-0 h-full w-[260px] bg-white border-r border-gray-200 z-50 transition-transform duration-300 flex flex-col ${
+      {/* Floating Soft Capsule Sidebar Rail */}
+      <aside
+        className={`fixed top-0 left-0 z-50 h-screen w-[272px] p-3 transition-transform duration-300 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
-        <div className="flex items-center gap-3 p-6 border-b border-gray-200 h-[70px]">
-          <img src="/logo.jpeg" alt="Suxess Logo" className="h-9 w-auto" />
-          <h1 className="text-xl font-bold text-gray-900 m-0">Suxess</h1>
-        </div>
-        
-        <nav className="flex-1 p-4 overflow-y-auto">
-          <NavLink
-            to="/admin"
-            end
-            onClick={() => window.innerWidth <= 992 && setSidebarOpen(false)}
-            className={({ isActive }) => `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors mb-1 ${isActive ? "bg-primary text-gray-900 font-bold" : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"}`}
-          >
-            <FaTachometerAlt className="text-lg" /> Dashboard
-          </NavLink>
-          <NavLink
-            to="/admin/requests"
-            onClick={() => window.innerWidth <= 992 && setSidebarOpen(false)}
-            className={({ isActive }) => `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors mb-1 ${isActive ? "bg-primary text-gray-900 font-bold" : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"}`}
-          >
-            <FaFileAlt className="text-lg" /> Tutor Requests
-          </NavLink>
-          <NavLink
-            to="/admin/teachers"
-            onClick={() => window.innerWidth <= 992 && setSidebarOpen(false)}
-            className={({ isActive }) => `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors mb-1 ${isActive ? "bg-primary text-gray-900 font-bold" : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"}`}
-          >
-            <FaUserTie className="text-lg" /> Teachers
-          </NavLink>
-          <NavLink
-            to="/admin/parents"
-            onClick={() => window.innerWidth <= 992 && setSidebarOpen(false)}
-            className={({ isActive }) => `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors mb-1 ${isActive ? "bg-primary text-gray-900 font-bold" : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"}`}
-          >
-            <FaUserFriends className="text-lg" /> Parents
-          </NavLink>
-          <NavLink
-            to="/admin/lesson-logs"
-            onClick={() => window.innerWidth <= 992 && setSidebarOpen(false)}
-            className={({ isActive }) => `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors mb-1 ${isActive ? "bg-primary text-gray-900 font-bold" : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"}`}
-          >
-            <FaChalkboard className="text-lg" /> Lesson Logs
-          </NavLink>
-          <NavLink
-            to="/admin/logs"
-            onClick={() => window.innerWidth <= 992 && setSidebarOpen(false)}
-            className={({ isActive }) => `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors mb-1 ${isActive ? "bg-primary text-gray-900 font-bold" : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"}`}
-          >
-            <FaHistory className="text-lg" /> Activity Logs
-          </NavLink>
-          <NavLink
-            to="/admin/admin-management"
-            onClick={() => window.innerWidth <= 992 && setSidebarOpen(false)}
-            className={({ isActive }) => `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors mb-1 ${isActive ? "bg-primary text-gray-900 font-bold" : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"}`}
-          >
-            <FaUserShield className="text-lg" /> Manage Admins
-          </NavLink>
-          <NavLink
-            to="/admin/news"
-            onClick={() => window.innerWidth <= 992 && setSidebarOpen(false)}
-            className={({ isActive }) => `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors mb-1 ${isActive ? "bg-primary text-gray-900 font-bold" : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"}`}
-          >
-            <FaFileAlt className="text-lg" /> News & Updates
-          </NavLink>
-        </nav>
-        
-        <div className="p-5 border-t border-gray-200 bg-gray-50">
-          <div className="flex items-center gap-3">
-             <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center font-bold text-gray-900 text-lg shadow-sm">
-                {(user?.fullName || "A").charAt(0)}
-             </div>
-             <div className="flex-1 min-w-0">
-               <p className="text-sm font-semibold text-gray-900 truncate">{user?.fullName}</p>
-               <button onClick={handleLogout} className="text-xs text-red-600 hover:text-red-800 font-medium">
-                 Logout
-               </button>
-             </div>
+        <div className="h-full bg-[#F6F8FB] rounded-3xl flex flex-col p-4">
+          {/* Brand Header */}
+          <div className="flex items-center justify-between px-2 py-2 mb-3">
+            <div className="flex items-center gap-3">
+              <img
+                src="/logo.jpeg"
+                alt="Suxess"
+                className="w-10 h-10 rounded-2xl object-cover bg-white"
+              />
+              <div>
+                <span className="block text-lg font-black text-[#14171F] leading-none">
+                  Suxess
+                </span>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7B8398]">
+                  Admin Studio
+                </span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setSidebarOpen(false)}
+              className="lg:hidden w-8 h-8 rounded-full bg-white flex items-center justify-center"
+            >
+              <SuxessIcon name="close" size={15} color="#14171F" />
+            </button>
+          </div>
+
+          {/* Navigation Links */}
+          <nav className="flex-1 space-y-1 overflow-y-auto pr-0.5">
+            {NAV_ITEMS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 px-4 py-3 rounded-2xl text-sm transition-all ${
+                    isActive
+                      ? "bg-[#FFC300] text-[#14171F] font-black"
+                      : "text-[#454C5E] font-bold hover:bg-white hover:text-[#14171F]"
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <SuxessIcon
+                      name={item.icon}
+                      size={19}
+                      color="#14171F"
+                      accentColor={isActive ? "#FFFFFF" : "#FFC300"}
+                    />
+                    <span>{item.label}</span>
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* Admin Profile Pill Footer */}
+          <div className="mt-3 bg-white rounded-2xl p-3 flex items-center gap-3">
+            <Avatar
+              name={user?.fullName || "Admin"}
+              src={user?.avatarUrl}
+              size={40}
+              verified
+            />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-extrabold text-[#14171F] truncate">
+                {user?.fullName || "Admin"}
+              </p>
+              <p className="text-[11px] font-bold text-[#7B8398] truncate">
+                {user?.email || "Operator"}
+              </p>
+            </div>
+            <button
+              onClick={handleLogout}
+              title="Sign Out"
+              className="w-9 h-9 rounded-full bg-[#FEF2F2] hover:bg-[#FEE2E2] flex items-center justify-center transition-colors"
+            >
+              <SuxessIcon name="logout" size={16} color="#DC2626" accentColor="#FCA5A5" />
+            </button>
           </div>
         </div>
-      </div>
+      </aside>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col lg:ml-[260px] min-h-screen transition-all duration-300">
-        <header className="h-[70px] bg-white border-b border-gray-200 flex items-center px-6 sticky top-0 z-30 shadow-sm">
-          <button 
-            className="mr-4 lg:hidden text-gray-500 hover:text-gray-700 text-2xl" 
-            onClick={() => setSidebarOpen(true)}
-          >
-            ☰
-          </button>
-          <h2 className="text-xl font-bold text-gray-800 m-0">{getPageTitle()}</h2>
+      {/* Main Content Area */}
+      <div className="relative z-10 flex-1 flex flex-col lg:pl-[272px] min-h-screen">
+        {/* Clean Editorial Top Utility Row matching mobile HomeTab */}
+        <header className="sticky top-0 z-30 bg-white/85 backdrop-blur-md px-5 sm:px-8 py-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden w-10 h-10 rounded-full bg-[#F6F8FB] flex items-center justify-center"
+            >
+              <SuxessIcon name="menu" size={19} color="#14171F" />
+            </button>
+
+            <div>
+              <h1 className="text-xl sm:text-2xl font-black text-[#14171F] leading-tight">
+                {meta.title}
+              </h1>
+              <p className="text-xs sm:text-sm font-semibold text-[#7B8398] hidden sm:block">
+                {meta.sub}
+              </p>
+            </div>
+          </div>
+
+          {/* Mobile-Inspired Conjoined Quick Utility Pill (Requests + Posts/Article) */}
+          <div className="flex items-center gap-1.5 bg-[#F6F8FB] p-1.5 rounded-full">
+            <button
+              onClick={() => navigate("/admin/requests")}
+              title="Tutor Requests"
+              className="w-9 h-9 rounded-full bg-white hover:bg-[#FFFBEB] flex items-center justify-center transition-colors"
+            >
+              <SuxessIcon name="requests" size={17} color="#14171F" accentColor="#FFC300" />
+            </button>
+            <button
+              onClick={() => navigate("/admin/news")}
+              title="Posts & Announcements"
+              className="w-9 h-9 rounded-full hover:bg-white flex items-center justify-center transition-colors"
+            >
+              <SuxessIcon name="article" size={17} color="#14171F" accentColor="#FFC300" />
+            </button>
+          </div>
         </header>
-        
-        <main className="flex-1 p-6 overflow-x-hidden">
+
+        <main className="flex-1 px-5 sm:px-8 pb-10 pt-2 max-w-[1400px] w-full mx-auto">
           <Outlet />
         </main>
       </div>
