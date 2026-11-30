@@ -43,6 +43,7 @@ function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
+    document.title = "Suxess — Admin Studio";
     setSidebarOpen(false);
   }, [location.pathname]);
 

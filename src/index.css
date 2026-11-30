@@ -93,6 +93,27 @@
   animation: suxess-slide-left 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes suxess-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.animate-float-slow {
+  animation: suxess-float 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-fade-up,
+  .animate-scale-in {
+    animation: none !important;
+  }
+}
+
 /* Modern Borderless Quill Editor Styling */
 .suxess-quill .ql-toolbar.ql-snow {
   border: none !important;
